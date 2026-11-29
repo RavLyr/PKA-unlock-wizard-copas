@@ -46,16 +46,24 @@ Simpan hasil kerja lewat **File > Save As** ke nama lain, misalnya `kerja_selesa
 ### 3. Kembalikan setting asli
 
 ```bash
-# sisa waktu ikut sesi terakhir
 python3 back_to_awal.py "<your pka files>" kerja_selesai.pka kumpul.pka
-
-# atur sisa waktu manual, misalnya 10 menit
-python3 back_to_awal.py "<your pka files>" kerja_selesai.pka kumpul.pka 10
 ```
 
-Urutan argumen: file asli, hasil kerja, file final, lalu sisa waktu dalam menit (opsional). Nama default file final adalah `<completed>_final.pka`. Kalau argumen menit tidak diisi, sisa waktu diambil dari file hasil kerja (sesi terakhir), bukan dari file asli.
+Urutan argumen: file asli, hasil kerja, file final. Nama default file final adalah `<completed>_final.pka`.
 
-`kumpul.pka` yang dikumpulkan. Network di dalamnya hasil kerja kamu, tetapi Locking Tree, password aktivitas, dan salt sudah sama persis dengan file asli. Sisa waktu mengikuti sesi terakhir, atau nilai yang kamu isi kalau argumen `MENIT` dipakai.
+Setelah file dimasukkan, script menanyakan sisa waktu:
+
+```text
+Sisa waktu:
+  1. Ambil dari sesi terakhir (32 menit 54 detik)
+  2. Atur manual (menit, maksimal 120 menit)
+Pilih [1/2]:
+```
+
+- Pilihan `1`: sisa waktu diambil dari file hasil kerja (sesi terakhir).
+- Pilihan `2`: masukkan sisa waktu dalam menit, misalnya `10`.
+
+`kumpul.pka` yang dikumpulkan. Network di dalamnya hasil kerja kamu, tetapi Locking Tree, password aktivitas, dan salt sudah sama persis dengan file asli. Sisa waktu mengikuti pilihan yang kamu ambil.
 
 ## Yang diubah
 
@@ -70,7 +78,7 @@ Urutan argumen: file asli, hasil kerja, file final, lalu sisa waktu dalam menit 
 - seluruh blok `<LOCKINGTREE> ... </LOCKINGTREE>`
 - tag pembuka `<ACTIVITY ...>`, termasuk `PASS`, `VALUE`, `COUNTDOWNMS`, `TIMERTYPE`, dan `ELAPSED`
 
-Nilai `COUNTDOWNLEFT` (sisa waktu) diambil dari file hasil kerja (sesi terakhir). Kalau argumen `MENIT` diisi, nilainya diganti menjadi `MENIT × 60000` milidetik. `COUNTDOWNMS` (durasi total) tetap mengikuti file asli.
+Nilai `COUNTDOWNLEFT` (sisa waktu) diambil dari file hasil kerja (sesi terakhir), atau diatur manual lewat menu dalam satuan menit (`menit × 60000` milidetik). `COUNTDOWNMS` (durasi total) tetap mengikuti file asli.
 
 Sisanya diambil dari file kerja: tiga blok network, scoring tree, instruksi, feedback, dan posisi device.
 

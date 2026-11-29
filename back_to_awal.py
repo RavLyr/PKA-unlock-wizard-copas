@@ -4,11 +4,10 @@
 Pemakaian:
     python back_to_awal.py original.pka hasil_kerja.pka
     python back_to_awal.py original.pka hasil_kerja.pka final.pka
-    python back_to_awal.py original.pka hasil_kerja.pka final.pka 10
 
-Sisa waktu:
-  - tanpa argumen MENIT : diambil dari file hasil kerja (sesi terakhir)
-  - dengan argumen MENIT : diatur manual, misalnya 10 untuk 10 menit
+Setelah file dimasukkan, script menanyakan sisa waktu:
+  1. ambil dari sesi terakhir (file hasil kerja)
+  2. atur manual dalam menit
 
 Yang dikembalikan:
   - seluruh blok <LOCKINGTREE> dari file asli
@@ -19,6 +18,7 @@ Yang dipertahankan:
 """
 import argparse
 import importlib.util
+import math
 import os
 import re
 
@@ -71,28 +71,64 @@ def replace_countdown_left(activity, remaining_ms):
     return activity
 
 
-def set_remaining_time(activity, minutes):
-    if minutes <= 0:
-        raise SystemExit("[-] Sisa waktu harus lebih dari 0 menit.")
+def countdown_total(activity):
+    m = re.search(rb'COUNTDOWNMS="(\d+)"', activity)
+    return int(m.group(1)) if m else None
+
+
+def minutes_to_ms(minutes, total_ms):
+    if not math.isfinite(minutes) or minutes <= 0:
+        raise ValueError("Sisa waktu harus berupa angka lebih dari 0 menit.")
 
     remaining_ms = int(round(minutes * 60000))
+    if total_ms and remaining_ms > total_ms:
+        raise ValueError(
+            f"Sisa waktu {minutes:g} menit melebihi durasi total "
+            f"{total_ms / 60000:g} menit."
+        )
+    return remaining_ms
 
-    total = re.search(rb'COUNTDOWNMS="(\d+)"', activity)
-    if total:
-        total_ms = int(total.group(1))
-        if total_ms and remaining_ms > total_ms:
-            raise SystemExit(
-                f"[-] Sisa waktu {minutes:g} menit melebihi durasi total "
-                f"{total_ms / 60000:g} menit."
-            )
 
-    return replace_countdown_left(activity, remaining_ms), remaining_ms
+def ask(prompt):
+    try:
+        return input(prompt)
+    except (EOFError, KeyboardInterrupt):
+        print()
+        raise SystemExit("[-] Dibatalkan.")
 
 
 def format_duration(ms):
     total_seconds = ms // 1000
     minutes, seconds = divmod(total_seconds, 60)
     return f"{minutes} menit {seconds} detik"
+
+
+def ask_remaining_time(latest_ms, total_ms):
+    print()
+    print("Sisa waktu:")
+    print(f"  1. Ambil dari sesi terakhir ({format_duration(latest_ms)})")
+    batas = f", maksimal {total_ms / 60000:g} menit" if total_ms else ""
+    print(f"  2. Atur manual (menit{batas})")
+
+    while True:
+        choice = ask("Pilih [1/2]: ").strip()
+        if choice == "1":
+            return latest_ms, f"diambil dari sesi terakhir: {format_duration(latest_ms)}"
+        if choice == "2":
+            while True:
+                raw = ask("Sisa waktu (menit): ").strip()
+                try:
+                    minutes = float(raw)
+                except ValueError:
+                    print("[-] Masukkan angka yang valid, contoh: 10 atau 10.5.")
+                    continue
+                try:
+                    remaining_ms = minutes_to_ms(minutes, total_ms)
+                except ValueError as exc:
+                    print(f"[-] {exc}")
+                    continue
+                return remaining_ms, f"diatur manual: {minutes:g} menit"
+        print("[-] Pilihan tidak valid. Masukkan 1 atau 2.")
 
 
 def main():
@@ -105,13 +141,6 @@ def main():
         "output",
         nargs="?",
         help="file .pka final (default: <completed>_final.pka)",
-    )
-    ap.add_argument(
-        "sisa_menit",
-        nargs="?",
-        type=float,
-        metavar="MENIT",
-        help="sisa waktu aktivitas dalam menit (opsional, contoh: 10)",
     )
     args = ap.parse_args()
 
@@ -129,12 +158,6 @@ def main():
     orig_lock = re.search(rb"<LOCKINGTREE\b.*?</LOCKINGTREE>", orig, re.S)
     if not orig_lock:
         raise SystemExit("[-] <LOCKINGTREE> tidak ditemukan di file asli.")
-    work = replace_match(
-        work,
-        rb"<LOCKINGTREE\b.*?</LOCKINGTREE>",
-        orig_lock.group(0),
-        "<LOCKINGTREE>",
-    )
 
     orig_act = re.search(rb"<ACTIVITY\b[^>]*>", orig)
     if not orig_act:
@@ -144,15 +167,22 @@ def main():
     if not work_act:
         raise SystemExit("[-] Tag <ACTIVITY> tidak ditemukan di file hasil kerja.")
 
-    activity = orig_act.group(0)
-    if args.sisa_menit is not None:
-        activity, remaining_ms = set_remaining_time(activity, args.sisa_menit)
-        timer_info = f"diatur manual: {args.sisa_menit:g} menit"
-    else:
-        remaining_ms = countdown_left(work_act.group(0))
-        activity = replace_countdown_left(activity, remaining_ms)
-        timer_info = f"diambil dari sesi terakhir: {format_duration(remaining_ms)}"
+    print(f"[*] File asli   : {args.original}")
+    print(f"[*] Hasil kerja : {args.completed}")
+    print(f"[*] File final  : {args.output}")
 
+    latest_ms = countdown_left(work_act.group(0))
+    total_ms = countdown_total(orig_act.group(0))
+    remaining_ms, timer_info = ask_remaining_time(latest_ms, total_ms)
+
+    work = replace_match(
+        work,
+        rb"<LOCKINGTREE\b.*?</LOCKINGTREE>",
+        orig_lock.group(0),
+        "<LOCKINGTREE>",
+    )
+
+    activity = replace_countdown_left(orig_act.group(0), remaining_ms)
     work = replace_match(
         work,
         rb"<ACTIVITY\b[^>]*>",
