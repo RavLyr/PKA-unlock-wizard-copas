@@ -25,16 +25,16 @@ Tidak ada paket Python tambahan. Semua kriptografi ada di `pka-bypass.py`.
 ### 1. Buka lock
 
 ```bash
-python3 copas.py "Challenge Modul 5 SRWE.pka" kerja.pka
+python3 copas.py "<your pka files>" kerja.pka
 ```
 
-Script menulis file baru `kerja.pka` dan tidak menyentuh file asli. Kalau argumen output tidak diisi, nama defaultnya `<input>_copas.pka`.
+Ganti `<your pka files>` dengan nama file `.pka` kamu. Script menulis file baru `kerja.pka` dan tidak menyentuh file asli. Kalau argumen output tidak diisi, nama defaultnya `<input>_copas.pka`.
 
 Contoh output:
 
 ```
 [+] Copy and Paste dibuka: kerja.pka
-[+] Export/Import IOS Config dibuka: 14 device + 1 global (total 15 node)
+[+] Export/Import IOS Config dibuka: <n> device + <n> global (total <n> node)
 ```
 
 ### 2. Kerjakan lab
@@ -46,7 +46,7 @@ Simpan hasil kerja lewat **File > Save As** ke nama lain, misalnya `kerja_selesa
 ### 3. Kembalikan setting asli
 
 ```bash
-python3 back_to_awal.py "Challenge Modul 5 SRWE.pka" kerja_selesai.pka kumpul.pka
+python3 back_to_awal.py "<your pka files>" kerja_selesai.pka kumpul.pka
 ```
 
 Urutan argumen: file asli, hasil kerja, file final. Nama default file final adalah `<completed>_final.pka`.
