@@ -1,4 +1,4 @@
-# pka-locktool
+# PKA unlock wizard copas
 
 Membuka lock Copy and Paste dan Export/Import IOS Config pada file aktivitas Packet Tracer tanpa Activity Wizard, lalu mengembalikan setting lock ke kondisi asli sebelum file dikumpulkan.
 
